@@ -9,28 +9,48 @@ class ErreurHttp extends Error {
   constructor(statut, message, details = []) {
     super(message);
     this.name = "ErreurHttp";
-    // À compléter : gardez statut et details dans this
+    this.statut = statut;
+    this.details = details;
   }
 }
 
 // ---------- Étape 2 : fetch + vérification de reponse.ok ----------
 async function obtenirJSON(url, options) {
-  // À compléter
+  const reponse = await fetch(url, options);
+  if (!reponse.ok) {
+    const corps = await reponse.json().catch(() => ({}));
+    const message = corps.erreur
+      ? `HTTP ${reponse.status} — ${corps.erreur}`
+      : `Erreur HTTP ${reponse.status}`;
+    throw new ErreurHttp(reponse.status, message, corps.details);
+  }
+  return await reponse.json();
 }
 
 // ---------- Étape 1 : la carte ----------
 async function lireCarte() {
-  // À compléter
+  return obtenirJSON(`${API}/plats`);
 }
 
 // ---------- Étape 3 : un message clair pour chaque erreur ----------
 function messagePourUtilisateur(erreur) {
-  // À compléter
+  if (erreur instanceof ErreurHttp) {
+    if (erreur.statut === 404) return "Plat introuvable";
+    if (erreur.statut >= 500) return "Le service a un problème, réessayez plus tard";
+    return erreur.message;
+  }
+  if (erreur instanceof SyntaxError) return "Réponse illisible du serveur";
+  if (erreur instanceof TypeError) return "Impossible de joindre le serveur";
+  return erreur.message;
 }
 
 // ---------- Étape 4 : envoyer une commande en POST ----------
 async function passerCommande(client, lignes) {
-  // À compléter
+  return obtenirJSON(`${API}/commandes`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ client, lignes }),
+  });
 }
 
 // ---------- Exécution : ne pas modifier ----------
